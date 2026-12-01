@@ -54,6 +54,8 @@ export function stem(t: string): string {
   if (t === "elongation" || t === "elongated") return "elongate";
   // laptop-fan: "Blow compressed air into the intake and exhaust vents".
   if (t === "compressed") return "compress";
+  // derailleur: "a bent hanger causes skipping". "causing" would otherwise become "caus".
+  if (t === "caused" || t === "causing") return "cause";
   // "Fixing" is the first word of the faucet manual title (counted twice in BM25).
   // The regular -ing rule leaves it alone because the remainder is short.
   if (t === "fixing") return "fix";
