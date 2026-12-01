@@ -21,6 +21,12 @@ describe("rag", () => {
     expect(retrieve("rear derailleur won't shift to bigger cogs", docs)[0].id).toBe("park-rd-adjust");
   });
 
+  it("finds the derailleur manual for a cause query in any tense", () => {
+    for (const query of ["what is causing the noise", "what caused the noise", "what causes the noise"]) {
+      expect(retrieve(query, docs)[0]?.id).toBe("park-rd-adjust");
+    }
+  });
+
   it("finds the faucet manual for a drip", () => {
     expect(retrieve("kitchen faucet dripping from spout", docs)[0].id).toBe("faucet-cartridge");
   });
