@@ -131,6 +131,11 @@ export function stem(t: string): string {
 export function tokenize(text: string): string[] {
   return text
     .toLowerCase()
+    // faucet: "O-rings". Hyphen splitting leaves "o" + "rings", then the
+    // one-letter "o" is dropped, so the manual is indexed as "ring".
+    // "oring" retrieves nothing, and "worn oring" hits the chain manual.
+    .replace(/\bo-?rings?\b/g, "oring")
+    .replace(/\bo rings?\b/g, "oring")
     // laptop-fan: "opening the heatsink" should meet "heat sink".
     .replace(/heatsink/g, "heat sink")
     // Keep decimal points between digits so "0.5%" and "0.75%" stay as numbers

@@ -25,6 +25,20 @@ describe("rag", () => {
     expect(retrieve("kitchen faucet dripping from spout", docs)[0].id).toBe("faucet-cartridge");
   });
 
+  it("finds the faucet manual for an oring, including the closed spelling", () => {
+    // The manual says "O-rings". Hyphen splitting drops the one-letter "o", so
+    // the manual is indexed as "ring". "oring" retrieves nothing, and "worn oring"
+    // hits the chain manual on "worn" instead of the faucet manual.
+    expect({
+      oring: retrieve("oring", docs).map((d) => d.id),
+      worn: retrieve("worn oring", docs)[0]?.id ?? null,
+    }).toEqual({ oring: ["faucet-cartridge"], worn: "faucet-cartridge" });
+    expect(tokenize("oring")).toEqual(tokenize("O-rings"));
+    expect(tokenize("orings")).toEqual(["oring"]);
+    expect(tokenize("o ring")).toEqual(["oring"]);
+    expect(tokenize("o-ring")).toEqual(["oring"]);
+  });
+
   it("finds the washer manual", () => {
     expect(retrieve("washing machine won't drain, water left in drum", docs)[0].id).toBe("washer-drain-filter");
   });
