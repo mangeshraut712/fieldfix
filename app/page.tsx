@@ -31,6 +31,7 @@ export default function Home() {
   const [serverMode, setServerMode] = useState<string>("");
   const fileRef = useRef<HTMLInputElement>(null);
   const pickSeq = useRef(0);
+  const symptomSeq = useRef(0);
 
   useEffect(() => {
     fetch("/api/analyze").then((r) => r.json()).then((j) => setServerMode(j.mode)).catch(() => {});
@@ -59,8 +60,10 @@ export default function Home() {
 
   async function run() {
     if (!image) return;
-    // A new photo picked while this request is in flight bumps pickSeq; drop the stale answer then.
-    const seq = pickSeq.current;
+    // A response belongs to the photo and description submitted together.
+    const photo = pickSeq.current;
+    const description = symptomSeq.current;
+    const isCurrent = () => photo === pickSeq.current && description === symptomSeq.current;
     setBusy(true);
     setError("");
     setResult(null);
@@ -72,9 +75,9 @@ export default function Home() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Request failed");
-      if (seq === pickSeq.current) setResult(json);
+      if (isCurrent()) setResult(json);
     } catch (e) {
-      if (seq === pickSeq.current) setError(e instanceof Error ? e.message : String(e));
+      if (isCurrent()) setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -160,7 +163,13 @@ export default function Home() {
           )}
 
           <h2 className="step-head"><label htmlFor="symptom"><span className="n" aria-hidden="true">2</span> Describe the fault</label></h2>
-          <textarea id="symptom" rows={3} placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => setSymptom(e.target.value)} />
+          <textarea id="symptom" rows={3} placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => {
+            ++symptomSeq.current;
+            setSymptom(e.target.value);
+            setResult(null);
+            setActive(null);
+            setError("");
+          }} />
 
           <div className="actions">
             <button type="button" className="primary" onClick={run} disabled={!image || busy || picking}>{busy ? "Diagnosing…" : "Diagnose"}</button>
