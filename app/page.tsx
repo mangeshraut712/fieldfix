@@ -51,7 +51,10 @@ export default function Home() {
       if (seq === pickSeq.current) setImage(loaded);
     } catch {
       // img.decode() rejects for formats the browser cannot draw (HEIC on most desktops, corrupt files).
-      if (seq === pickSeq.current) setError("Could not read that photo. Try a JPEG, PNG or WebP image.");
+      if (seq === pickSeq.current) {
+        setImage(null);
+        setError("Could not read that photo. Try a JPEG, PNG or WebP image.");
+      }
     } finally {
       if (seq === pickSeq.current) setPicking(false);
       if (src.startsWith("blob:")) URL.revokeObjectURL(src);
