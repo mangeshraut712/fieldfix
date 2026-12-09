@@ -214,39 +214,42 @@ export default function Home() {
               )}
               {result.diagnosis.tools.length > 0 && <p className="tools"><strong>Tools:</strong> {result.diagnosis.tools.join(", ")}</p>}
               <h3>Repair steps</h3>
-              <p className="hint">Tap or point at a step to highlight its part on your photo.</p>
+              <p className="hint">Steps for outlined parts can highlight those parts on your photo.</p>
               <ol className="steps">
-                {result.diagnosis.steps.map((s, i) => (
-                  <li
-                    key={i}
-                    className={s.part && active === s.part ? "on" : ""}
-                    data-part={s.part || undefined}
-                    tabIndex={s.part ? 0 : undefined}
-                    aria-pressed={s.part ? active === s.part : undefined}
-                    role={s.part ? "button" : undefined}
-                    onClick={() => s.part && setActive(s.part)}
-                    onKeyDown={(e) => { if (e.target === e.currentTarget && s.part && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActive(s.part); } }}
-                    onMouseEnter={() => s.part && setActive(s.part)}
-                    onMouseLeave={(e) => setActive(document.activeElement === e.currentTarget ? s.part : null)}
-                    onFocus={() => s.part && setActive(s.part)}
-                    onBlur={(e) => setActive(e.currentTarget.matches(":hover") ? s.part : null)}
-                  >
-                    <span className="step-title">{s.title.replace(/^\d+\.\s*/, "")}</span>
-                    <div>{s.detail}</div>
-                    {(s.part || s.sourceId) && (
-                      <div className="step-part">
-                        {s.part && (
-                          <span>
-                            <span className="dot" style={{ background: color(s.part) }} aria-hidden="true" />
-                            {s.part}
-                            {!labels.includes(s.part) && " (not outlined on the photo)"}{" "}
-                          </span>
-                        )}
-                        {s.sourceId && <a href={`#src-${s.sourceId}`} onClick={(e) => e.stopPropagation()}>Manual [{s.sourceId}]</a>}
-                      </div>
-                    )}
-                  </li>
-                ))}
+                {result.diagnosis.steps.map((s, i) => {
+                  const boxedPart = s.part && labels.includes(s.part) ? s.part : null;
+                  return (
+                    <li
+                      key={i}
+                      className={boxedPart && active === boxedPart ? "on" : ""}
+                      data-part={boxedPart || undefined}
+                      tabIndex={boxedPart ? 0 : undefined}
+                      aria-pressed={boxedPart ? active === boxedPart : undefined}
+                      role={boxedPart ? "button" : undefined}
+                      onClick={() => boxedPart && setActive(boxedPart)}
+                      onKeyDown={(e) => { if (e.target === e.currentTarget && boxedPart && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActive(boxedPart); } }}
+                      onMouseEnter={() => boxedPart && setActive(boxedPart)}
+                      onMouseLeave={(e) => boxedPart && setActive(document.activeElement === e.currentTarget ? boxedPart : null)}
+                      onFocus={() => boxedPart && setActive(boxedPart)}
+                      onBlur={(e) => boxedPart && setActive(e.currentTarget.matches(":hover") ? boxedPart : null)}
+                    >
+                      <span className="step-title">{s.title.replace(/^\d+\.\s*/, "")}</span>
+                      <div>{s.detail}</div>
+                      {(s.part || s.sourceId) && (
+                        <div className="step-part">
+                          {s.part && (
+                            <span>
+                              <span className="dot" style={{ background: color(s.part) }} aria-hidden="true" />
+                              {s.part}
+                              {!boxedPart && " (not outlined on the photo)"}{" "}
+                            </span>
+                          )}
+                          {s.sourceId && <a href={`#src-${s.sourceId}`} onClick={(e) => e.stopPropagation()}>Manual [{s.sourceId}]</a>}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
               <p className="stop"><strong>When to stop and call a pro:</strong> {result.diagnosis.whenToStop}</p>
               {result.sources.length > 0 && (
