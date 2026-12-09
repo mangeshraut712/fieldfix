@@ -258,6 +258,12 @@ describe("rag", () => {
     });
   });
 
+  it("parses a manual saved with a UTF-8 byte order mark", () => {
+    const doc = parseManual("\uFEFF---\nid: bom-doc\ntitle: BOM Manual\nurl: https://example.com/b\n---\nOnly step.\n");
+    expect(doc.id).toBe("bom-doc");
+    expect(doc.chunks).toEqual(["Only step."]);
+  });
+
   it("rejects a manual without front matter", () => {
     expect(() => parseManual("no header")).toThrow();
   });
