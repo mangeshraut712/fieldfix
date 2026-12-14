@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { readAnalyzeResponse } from "@/lib/analyze-response";
 import type { AnalyzeResult } from "@/lib/types";
 
 const COLORS = ["#ffb020", "#4fc3f7", "#3ecf8e", "#f06292", "#b388ff", "#ff7043"];
@@ -73,8 +74,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imageDataUrl: image.dataUrl, symptom, width: image.width, height: image.height }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Request failed");
+      const json = await readAnalyzeResponse(res);
       if (isCurrent()) setResult(json);
     } catch (e) {
       if (isCurrent()) setError(e instanceof Error ? e.message : String(e));
