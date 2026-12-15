@@ -21,6 +21,15 @@ describe("rag", () => {
     expect(retrieve("rear derailleur won't shift to bigger cogs", docs)[0].id).toBe("park-rd-adjust");
   });
 
+  it("finds the chain manual for a chainring, the singular of the word in the manual", () => {
+    // The manual says "chainrings". The -ing rule stems "chainring" to "chainr",
+    // so the singular retrieves nothing while the plural hits park-chain-wear.
+    expect(retrieve("chainring", docs).map((d) => d.id)).toEqual(["park-chain-wear"]);
+    expect(retrieve("big chainring", docs)[0].id).toBe("park-chain-wear");
+    expect(stem("chainring")).toBe("chainring");
+    expect(stem("chainring")).toBe(stem("chainrings"));
+  });
+
   it("finds the derailleur manual for a cause query in any tense", () => {
     for (const query of ["what is causing the noise", "what caused the noise", "what causes the noise"]) {
       expect(retrieve(query, docs)[0]?.id).toBe("park-rd-adjust");

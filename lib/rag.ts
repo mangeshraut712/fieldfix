@@ -23,6 +23,10 @@ export function stem(t: string): string {
   // laptop-fan: "damage its bearing". The regular -ing rule yields "bear",
   // so "bearings" (which only drops -s) cannot meet "bearing".
   if (t === "bearing") return "bearing";
+  // chain-wear: "wears the cassette and chainrings". "chainrings" only drops
+  // -s and stays "chainring", but the singular ends in -ing, so the regular
+  // rule yields "chainr" and "chainring" retrieves nothing.
+  if (t === "chainring") return "chainring";
   // laptop-fan: "A fan that grinds, rattles, or never spins".
   // The regular -ing rule yields "rattl", which cannot meet "rattle".
   if (t === "rattling") return "rattle";

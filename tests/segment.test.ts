@@ -25,3 +25,13 @@ describe("segmentsFromResult", () => {
     expect(segs[0].pathOffset).toEqual({ x: 652, y: 345 });
   });
 });
+
+describe("segmentsFromResult without a mask", () => {
+  it("keeps the box and omits the outline when no mask matches", () => {
+    const result = { records: [{ kind: "box", objectId: 7, left: 1, top: 2, right: 30, bottom: 40 }] };
+    const segs = segmentsFromResult("chain", result as never);
+    expect(segs).toEqual([{ label: "chain", objectId: "chain#7", box: { left: 1, top: 2, right: 30, bottom: 40 } }]);
+    expect(segs[0]).not.toHaveProperty("path");
+    expect(segs[0]).not.toHaveProperty("pathOffset");
+  });
+});
