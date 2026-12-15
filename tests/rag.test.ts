@@ -30,8 +30,28 @@ describe("rag", () => {
     expect(stem("chainring")).toBe(stem("chainrings"));
   });
 
+  it("finds the derailleur manual for a cause query in any tense", () => {
+    for (const query of ["what is causing the noise", "what caused the noise", "what causes the noise"]) {
+      expect(retrieve(query, docs)[0]?.id).toBe("park-rd-adjust");
+    }
+  });
+
   it("finds the faucet manual for a drip", () => {
     expect(retrieve("kitchen faucet dripping from spout", docs)[0].id).toBe("faucet-cartridge");
+  });
+
+  it("finds the faucet manual for an oring, including the closed spelling", () => {
+    // The manual says "O-rings". Hyphen splitting drops the one-letter "o", so
+    // the manual is indexed as "ring". "oring" retrieves nothing, and "worn oring"
+    // hits the chain manual on "worn" instead of the faucet manual.
+    expect({
+      oring: retrieve("oring", docs).map((d) => d.id),
+      worn: retrieve("worn oring", docs)[0]?.id ?? null,
+    }).toEqual({ oring: ["faucet-cartridge"], worn: "faucet-cartridge" });
+    expect(tokenize("oring")).toEqual(tokenize("O-rings"));
+    expect(tokenize("orings")).toEqual(["oring"]);
+    expect(tokenize("o ring")).toEqual(["oring"]);
+    expect(tokenize("o-ring")).toEqual(["oring"]);
   });
 
   it("finds the washer manual", () => {
@@ -265,6 +285,12 @@ describe("rag", () => {
       url: "https://example.com/m",
       chunks: ["First step.", "Second step."],
     });
+  });
+
+  it("parses a manual saved with a UTF-8 byte order mark", () => {
+    const doc = parseManual("\uFEFF---\nid: bom-doc\ntitle: BOM Manual\nurl: https://example.com/b\n---\nOnly step.\n");
+    expect(doc.id).toBe("bom-doc");
+    expect(doc.chunks).toEqual(["Only step."]);
   });
 
   it("rejects a manual without front matter", () => {

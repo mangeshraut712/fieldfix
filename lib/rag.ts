@@ -58,6 +58,8 @@ export function stem(t: string): string {
   if (t === "elongation" || t === "elongated") return "elongate";
   // laptop-fan: "Blow compressed air into the intake and exhaust vents".
   if (t === "compressed") return "compress";
+  // derailleur: "a bent hanger causes skipping". "causing" would otherwise become "caus".
+  if (t === "caused" || t === "causing") return "cause";
   // "Fixing" is the first word of the faucet manual title (counted twice in BM25).
   // The regular -ing rule leaves it alone because the remainder is short.
   if (t === "fixing") return "fix";
@@ -135,6 +137,11 @@ export function stem(t: string): string {
 export function tokenize(text: string): string[] {
   return text
     .toLowerCase()
+    // faucet: "O-rings". Hyphen splitting leaves "o" + "rings", then the
+    // one-letter "o" is dropped, so the manual is indexed as "ring".
+    // "oring" retrieves nothing, and "worn oring" hits the chain manual.
+    .replace(/\bo-?rings?\b/g, "oring")
+    .replace(/\bo rings?\b/g, "oring")
     // laptop-fan: "opening the heatsink" should meet "heat sink".
     .replace(/heatsink/g, "heat sink")
     // Keep decimal points between digits so "0.5%" and "0.75%" stay as numbers
@@ -150,7 +157,8 @@ export function tokenize(text: string): string[] {
 
 export function parseManual(raw: string): ManualDoc {
   // Accept CRLF files (e.g. a Windows checkout); otherwise every manual fails to load.
-  const m = raw.replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  // Editors such as Windows Notepad prepend a UTF-8 BOM, which would hide the opening "---".
+  const m = raw.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!m) throw new Error("manual missing front matter");
   const meta = Object.fromEntries(
     m[1].split("\n").map((l) => {

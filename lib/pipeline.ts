@@ -69,7 +69,11 @@ export async function analyze(cfg: MetaConfig, input: AnalyzeInput, deps: Deps =
   const manuals = loadManuals();
 
   if (cfg.mode === "mock") {
-    const sources = retrieve(`${MOCK_IDENTIFY.object} ${input.symptom} shifting chain`, manuals);
+    // The diagnosis below is the canned bike sample, and its steps cite
+    // park-rd-adjust and park-chain-wear. Folding input.symptom into the query
+    // lets a faucet or washer symptom evict park-chain-wear, so sanitize blanks
+    // that citation and the sheet shows an unrelated manual.
+    const sources = retrieve(`${MOCK_IDENTIFY.object} shifting chain`, manuals);
     return {
       mode: "mock",
       model: "mock",

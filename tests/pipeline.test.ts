@@ -37,6 +37,16 @@ describe("pipeline", () => {
     expect(r.sources.map((s) => s.id)).toContain("park-rd-adjust");
   });
 
+  it("keeps the sample manual links when the symptom is not about a bike", async () => {
+    const r = await analyze(getConfig({}), { ...input, symptom: "kitchen faucet dripping from spout" });
+    // The sheet is the canned derailleur diagnosis. A faucet symptom must not
+    // evict park-chain-wear and blank the "Check chain wear" citation, or show
+    // a faucet excerpt under steps that cite the bike manuals.
+    expect(r.diagnosis.steps.map((s) => s.sourceId)).toEqual(MOCK_DIAGNOSIS.steps.map((s) => s.sourceId));
+    expect(r.sources.map((s) => s.id)).toEqual(expect.arrayContaining(["park-rd-adjust", "park-chain-wear"]));
+    expect(r.sources.map((s) => s.id)).not.toContain("faucet-cartridge");
+  });
+
   it("wires identify -> SAM + diagnose in live mode", async () => {
     const deps = {
       identify: vi.fn().mockResolvedValue({ object: "bike", parts: ["chain"] }),

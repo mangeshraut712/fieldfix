@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { readAnalyzeResponse } from "@/lib/analyze-response";
 import type { AnalyzeResult } from "@/lib/types";
 
 const COLORS = ["#ffb020", "#4fc3f7", "#3ecf8e", "#f06292", "#b388ff", "#ff7043"];
@@ -11,8 +12,8 @@ async function loadImage(src: string): Promise<{ dataUrl: string; width: number;
   img.src = src;
   await img.decode();
   const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-  const width = Math.round(img.naturalWidth * scale);
-  const height = Math.round(img.naturalHeight * scale);
+  const width = Math.max(1, Math.round(img.naturalWidth * scale));
+  const height = Math.max(1, Math.round(img.naturalHeight * scale));
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -31,6 +32,7 @@ export default function Home() {
   const [serverMode, setServerMode] = useState<string>("");
   const fileRef = useRef<HTMLInputElement>(null);
   const pickSeq = useRef(0);
+  const symptomSeq = useRef(0);
 
   useEffect(() => {
     fetch("/api/analyze").then((r) => r.json()).then((j) => setServerMode(j.mode)).catch(() => {});
@@ -50,7 +52,10 @@ export default function Home() {
       if (seq === pickSeq.current) setImage(loaded);
     } catch {
       // img.decode() rejects for formats the browser cannot draw (HEIC on most desktops, corrupt files).
-      if (seq === pickSeq.current) setError("Could not read that photo. Try a JPEG, PNG or WebP image.");
+      if (seq === pickSeq.current) {
+        setImage(null);
+        setError("Could not read that photo. Try a JPEG, PNG or WebP image.");
+      }
     } finally {
       if (seq === pickSeq.current) setPicking(false);
       if (src.startsWith("blob:")) URL.revokeObjectURL(src);
@@ -59,8 +64,10 @@ export default function Home() {
 
   async function run() {
     if (!image) return;
-    // A new photo picked while this request is in flight bumps pickSeq; drop the stale answer then.
-    const seq = pickSeq.current;
+    // A response belongs to the photo and description submitted together.
+    const photo = pickSeq.current;
+    const description = symptomSeq.current;
+    const isCurrent = () => photo === pickSeq.current && description === symptomSeq.current;
     setBusy(true);
     setError("");
     setResult(null);
@@ -70,11 +77,10 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imageDataUrl: image.dataUrl, symptom, width: image.width, height: image.height }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Request failed");
-      if (seq === pickSeq.current) setResult(json);
+      const json = await readAnalyzeResponse(res);
+      if (isCurrent()) setResult(json);
     } catch (e) {
-      if (seq === pickSeq.current) setError(e instanceof Error ? e.message : String(e));
+      if (isCurrent()) setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -160,7 +166,13 @@ export default function Home() {
           )}
 
           <h2 className="step-head"><label htmlFor="symptom"><span className="n" aria-hidden="true">2</span> Describe the fault</label></h2>
-          <textarea id="symptom" rows={3} placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => setSymptom(e.target.value)} />
+          <textarea id="symptom" rows={3} placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => {
+            ++symptomSeq.current;
+            setSymptom(e.target.value);
+            setResult(null);
+            setActive(null);
+            setError("");
+          }} />
 
           <div className="actions">
             <button type="button" className="primary" onClick={run} disabled={!image || busy || picking}>{busy ? "Diagnosing…" : "Diagnose"}</button>
@@ -205,39 +217,42 @@ export default function Home() {
               )}
               {result.diagnosis.tools.length > 0 && <p className="tools"><strong>Tools:</strong> {result.diagnosis.tools.join(", ")}</p>}
               <h3>Repair steps</h3>
-              <p className="hint">Tap or point at a step to highlight its part on your photo.</p>
+              <p className="hint">Steps for outlined parts can highlight those parts on your photo.</p>
               <ol className="steps">
-                {result.diagnosis.steps.map((s, i) => (
-                  <li
-                    key={i}
-                    className={s.part && active === s.part ? "on" : ""}
-                    data-part={s.part || undefined}
-                    tabIndex={s.part ? 0 : undefined}
-                    aria-pressed={s.part ? active === s.part : undefined}
-                    role={s.part ? "button" : undefined}
-                    onClick={() => s.part && setActive(s.part)}
-                    onKeyDown={(e) => { if (e.target === e.currentTarget && s.part && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActive(s.part); } }}
-                    onMouseEnter={() => s.part && setActive(s.part)}
-                    onMouseLeave={(e) => setActive(document.activeElement === e.currentTarget ? s.part : null)}
-                    onFocus={() => s.part && setActive(s.part)}
-                    onBlur={(e) => setActive(e.currentTarget.matches(":hover") ? s.part : null)}
-                  >
-                    <span className="step-title">{s.title.replace(/^\d+\.\s*/, "")}</span>
-                    <div>{s.detail}</div>
-                    {(s.part || s.sourceId) && (
-                      <div className="step-part">
-                        {s.part && (
-                          <span>
-                            <span className="dot" style={{ background: color(s.part) }} aria-hidden="true" />
-                            {s.part}
-                            {!labels.includes(s.part) && " (not outlined on the photo)"}{" "}
-                          </span>
-                        )}
-                        {s.sourceId && <a href={`#src-${s.sourceId}`} onClick={(e) => e.stopPropagation()}>Manual [{s.sourceId}]</a>}
-                      </div>
-                    )}
-                  </li>
-                ))}
+                {result.diagnosis.steps.map((s, i) => {
+                  const boxedPart = s.part && labels.includes(s.part) ? s.part : null;
+                  return (
+                    <li
+                      key={i}
+                      className={boxedPart && active === boxedPart ? "on" : ""}
+                      data-part={boxedPart || undefined}
+                      tabIndex={boxedPart ? 0 : undefined}
+                      aria-pressed={boxedPart ? active === boxedPart : undefined}
+                      role={boxedPart ? "button" : undefined}
+                      onClick={() => boxedPart && setActive(boxedPart)}
+                      onKeyDown={(e) => { if (e.target === e.currentTarget && boxedPart && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActive(boxedPart); } }}
+                      onMouseEnter={() => boxedPart && setActive(boxedPart)}
+                      onMouseLeave={(e) => boxedPart && setActive(document.activeElement === e.currentTarget ? boxedPart : null)}
+                      onFocus={() => boxedPart && setActive(boxedPart)}
+                      onBlur={(e) => boxedPart && setActive(e.currentTarget.matches(":hover") ? boxedPart : null)}
+                    >
+                      <span className="step-title">{s.title.replace(/^\d+\.\s*/, "")}</span>
+                      <div>{s.detail}</div>
+                      {(s.part || s.sourceId) && (
+                        <div className="step-part">
+                          {s.part && (
+                            <span>
+                              <span className="dot" style={{ background: color(s.part) }} aria-hidden="true" />
+                              {s.part}
+                              {!boxedPart && " (not outlined on the photo)"}{" "}
+                            </span>
+                          )}
+                          {s.sourceId && <a href={`#src-${s.sourceId}`} onClick={(e) => e.stopPropagation()}>Manual [{s.sourceId}]</a>}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
               <p className="stop"><strong>When to stop and call a pro:</strong> {result.diagnosis.whenToStop}</p>
               {result.sources.length > 0 && (
