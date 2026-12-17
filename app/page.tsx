@@ -98,8 +98,9 @@ export default function Home() {
     <main>
       <header className="masthead">
         <div>
+          <p className="manual-label">Photo repair manual</p>
           <h1>FieldFix</h1>
-          <p className="lede">Photograph the part, say what is wrong, and get a parts map with repair steps you can follow.</p>
+          <p className="lede">Show the damaged part. Describe the fault. Get a parts map and a repair plan.</p>
           {serverMode && (
             <p className={`mode mode-${serverMode}`}>
               {serverMode === "mock" ? "Demo mode: results are a sample diagnosis" : "Live analysis with the Meta Model API"}
@@ -109,7 +110,7 @@ export default function Home() {
         <figure className="figure">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/samples/derailleur.jpg" alt="Bicycle rear derailleur used in the sample repair" />
-          <figcaption>Sample: a bicycle rear derailleur</figcaption>
+          <figcaption><b>Fig. 01</b> Bicycle rear derailleur · Sample</figcaption>
         </figure>
       </header>
 
@@ -187,7 +188,7 @@ export default function Home() {
           {!result && !busy && (
             <div className="waiting">
               <h2>Your repair sheet</h2>
-              <p>After you diagnose a photo, this sheet shows:</p>
+              <p>Add a photo and describe the fault to see</p>
               <ul>
                 <li>the likely issue and how sure the model is</li>
                 <li>safety notes and the tools you need</li>

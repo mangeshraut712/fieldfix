@@ -250,3 +250,22 @@ ol.steps li.on::before { background: var(--hivis); }
   .primary, .secondary, .part, .drop, ol.steps li { transition: background-color 120ms ease, border-color 120ms ease; }
 }
 .step-head label { display: flex; align-items: baseline; gap: 0.6rem; cursor: pointer; }
+
+/* Workshop manual: registration marks, numbered figure, ruled job sheet. */
+:root { --paper:#edece7; --ink:#142739; --slate:#465868; --mat:#183e63; --mat-line:#376280; --rule:#b6c1c8; --hivis:#ffd13f; }
+.masthead { padding:clamp(18px,3vw,36px); align-items:center; background:var(--ink); color:#fff; border-bottom:8px solid var(--hivis); gap:24px; }
+.manual-label { display:flex;align-items:center;gap:12px;margin:0 0 1rem;font:700 .82rem var(--body);text-transform:uppercase;letter-spacing:.14em;color:var(--hivis) }
+.manual-label:before { content:"";display:block;width:44px;height:14px;background:repeating-linear-gradient(-60deg,transparent 0 4px,currentColor 4px 9px) }
+.masthead h1 { font-size:clamp(4rem,9vw,7.25rem) }
+.masthead .lede { max-width:44ch;font-size:1.12rem;color:#e3ecf2 }
+.masthead .mode, .figure figcaption { color:#fff }
+.figure { position:relative }
+.figure img { aspect-ratio:16/10;border:1px solid #98afbc }
+.figure figcaption { font-family:ui-monospace,monospace;font-size:.76rem }
+.figure b { color:var(--hivis);margin-right:8px }
+.sheet { padding:clamp(16px,2.2vw,30px);background:#fffefa;min-width:0;box-shadow:0 3px 0 #c5c8c7 }
+.waiting h2 { color:var(--ink) }
+.waiting ul { padding:0;list-style:none;counter-reset:row }
+.waiting li { padding:12px 0;border-top:1px solid var(--rule);display:flex;gap:16px;counter-increment:row }
+.waiting li:before{content:counter(row,decimal-leading-zero);font:600 .8rem ui-monospace,monospace;color:#294d71}
+@media(max-width:760px){.masthead{grid-template-columns:1fr;gap:16px}.masthead .figure{display:flex;align-items:center;gap:12px}.figure img{width:104px}.masthead .lede{font-size:1rem}.masthead{margin-bottom:22px}}
