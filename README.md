@@ -4,6 +4,12 @@ Take a photo of something broken, say what is wrong, and get a map of the parts 
 
 Built for the Meta Global AI Developer Hackathon 2026 (Indie track, "Build for Your World").
 
+[Open the website](https://fieldfix-roan.vercel.app)
+
+Open the bicycle example and compare each highlighted part with the suggested step. Use the fixtures to inspect the response format.
+
+[Application](app) · [Sample data](data) · [Response tests](tests/analyze-response.test.ts)
+
 ## What it does
 
 1. **Upload a photo** (phone camera works). The browser shrinks it to 1024 px before upload.
