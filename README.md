@@ -106,3 +106,5 @@ Sample photo: "Rear Derailleur Neos" by AKK, CC BY-SA 4.0, via Wikimedia Commons
 ## License
 
 MIT
+
+[Repository guide](REPOSITORY_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)
