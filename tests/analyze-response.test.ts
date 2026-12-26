@@ -33,6 +33,22 @@ describe("the analysis page response reader", () => {
     await expect(readAnalyzeResponse(Response.json({ error: "" }, { status: 400 }))).rejects.toThrow("(400)");
   });
 
+  it.each([null, "unexpected answer", {}, { error: "not an analysis" }])(
+    "explains a successful JSON response that is not an analysis: %j",
+    async (value) => {
+      await expect(readAnalyzeResponse(Response.json(value)))
+        .rejects.toThrow("The server returned an unreadable answer. Please try again.");
+    },
+  );
+
+  it("explains an incomplete successful analysis rather than rendering missing fields", async () => {
+    const result: AnalyzeResult = { mode: "mock", model: "mock", segmentation: "mock", diagnosis: MOCK_DIAGNOSIS, segments: [], sources: [], timingsMs: {} };
+    await expect(readAnalyzeResponse(Response.json({ ...result, diagnosis: { object: result.diagnosis.object } })))
+      .rejects.toThrow("The server returned an unreadable answer. Please try again.");
+    await expect(readAnalyzeResponse(Response.json({ ...result, segments: null })))
+      .rejects.toThrow("The server returned an unreadable answer. Please try again.");
+  });
+
   it("returns successful analysis data unchanged", async () => {
     const result: AnalyzeResult = { mode: "mock", model: "mock", segmentation: "mock", diagnosis: MOCK_DIAGNOSIS, segments: [], sources: [], timingsMs: {} };
     await expect(readAnalyzeResponse(Response.json(result))).resolves.toEqual(result);
