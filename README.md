@@ -15,7 +15,7 @@ Open the bicycle example and compare each highlighted part with the suggested st
 1. **Upload a photo** (phone camera works). The browser shrinks it to 1024 px before upload.
 2. **Identify.** Muse Spark 1.3 names the object and up to four visible parts that matter for the problem.
 3. **Segment.** SAM 3.1 on Meta Model API finds each part and returns boxes and pixel masks. One request per part, run in parallel.
-4. **Retrieve.** A small BM25 search over five public repair manuals picks the excerpts that match.
+4. **Retrieve.** A small BM25 search over five public repair manuals picks the excerpts that match. Search treats “O-ring”, “O‑ring” and “O ring” as the same part.
 5. **Diagnose.** Muse Spark 1.3 looks at the photo again with the parts and excerpts and returns structured JSON: likely issue, confidence, safety notes, tools, steps, and when to stop and call a pro.
 6. **Overlay.** The UI draws the masks over the photo. Hover a step to light up its part. Citations link to the source manual.
 
