@@ -40,6 +40,15 @@ describe("rag", () => {
     expect(retrieve("kitchen faucet dripping from spout", docs)[0].id).toBe("faucet-cartridge");
   });
 
+  it("matches O-ring queries copied with typographic separators", () => {
+    for (const term of ["O‑ring", "O–rings", "O  ring", "O\u00a0rings", "O - ring"]) {
+      expect(tokenize(term)).toEqual(["oring"]);
+      expect(retrieve("worn " + term, docs)[0]?.id).toBe("faucet-cartridge");
+    }
+    expect(tokenize("ring")).toEqual(["ring"]);
+    expect(tokenize("photo-ring")).not.toContain("oring");
+  });
+
   it("finds the faucet manual for an oring, including the closed spelling", () => {
     // The manual says "O-rings". Hyphen splitting drops the one-letter "o", so
     // the manual is indexed as "ring". "oring" retrieves nothing, and "worn oring"
