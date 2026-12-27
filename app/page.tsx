@@ -23,7 +23,7 @@ async function loadImage(src: string): Promise<{ dataUrl: string; width: number;
 
 export default function Home() {
   const [image, setImage] = useState<{ dataUrl: string; width: number; height: number } | null>(null);
-  const [photoFailed, setPhotoFailed] = useState(false);
+  const [failedPick, setFailedPick] = useState<number | null>(null);
   const [symptom, setSymptom] = useState("");
   const symptomValid = symptomSchema.safeParse(symptom).success;
   const [result, setResult] = useState<AnalyzeResult | null>(null);
@@ -49,17 +49,15 @@ export default function Home() {
     // A part filter from the previous photo would dim every box of the next one.
     setActive(null);
     setPicking(true);
+    setFailedPick(null);
     try {
       const loaded = await loadImage(src);
-      if (seq === pickSeq.current) {
-        setImage(loaded);
-        setPhotoFailed(false);
-      }
+      if (seq === pickSeq.current) setImage(loaded);
     } catch {
       // img.decode() rejects for formats the browser cannot draw (HEIC on most desktops, corrupt files).
       if (seq === pickSeq.current) {
         setImage(null);
-        setPhotoFailed(true);
+        setFailedPick(seq);
       }
     } finally {
       if (seq === pickSeq.current) setPicking(false);
@@ -124,7 +122,7 @@ export default function Home() {
           <h2 className="step-head"><span className="n" aria-hidden="true">1</span>Photograph the part</h2>
           <div className="mat">
             {!image ? (
-              <button type="button" className="drop" aria-describedby={photoFailed ? "photo-error" : undefined} onClick={() => fileRef.current?.click()}>
+              <button type="button" className="drop" aria-describedby={failedPick !== null ? "photo-error" : undefined} onClick={() => fileRef.current?.click()}>
                 <strong>Take or upload a photo</strong>
                 <span>JPEG, PNG or WebP. Your browser shrinks it to 1024 px before upload.</span>
               </button>
@@ -154,7 +152,8 @@ export default function Home() {
               </div>
             )}
           </div>
-          {photoFailed && <p id="photo-error" className="err" role="alert">Could not read that photo. Try a JPEG, PNG or WebP image.</p>}
+          {/* A fast retry can fail within one render. Give each failure a fresh alert. */}
+          {failedPick !== null && <p key={failedPick} id="photo-error" className="err" role="alert">Could not read that photo. Try a JPEG, PNG or WebP image.</p>}
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => {
               const file = e.target.files?.[0];
               // Reset so choosing the same file again still fires onChange.
