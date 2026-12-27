@@ -54,7 +54,7 @@ npm run dev                  # http://localhost:3000
 
 ### Mock mode
 
-With no key, the app still runs end to end with canned output for the bike sample. A yellow banner and a "MOCK MODE" badge say so on every screen, and the boxes are fixed positions, not SAM output. Use it for UI work and CI.
+With no key, the app still runs end to end with canned output for the bike sample. The header shows “Demo mode” and the diagnosis includes a sample notice. The boxes use fixed positions. If the startup check fails, the header waits for a valid diagnosis before showing a mode. A late startup response cannot override the mode of a completed diagnosis. Use it for UI work and CI.
 
 ## Architecture
 

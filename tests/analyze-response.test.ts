@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MOCK_DIAGNOSIS } from "@/lib/mock";
 import type { AnalyzeResult } from "@/lib/types";
-import { readAnalyzeResponse } from "@/lib/analyze-response";
+import { readAnalyzeResponse, readStartupMode } from "@/lib/analyze-response";
 
 describe("the analysis page response reader", () => {
   it.each([502, 504])("describes a non-JSON HTTP %i without exposing a JSON parse error", async (status) => {
@@ -52,5 +52,22 @@ describe("the analysis page response reader", () => {
   it("returns successful analysis data unchanged", async () => {
     const result: AnalyzeResult = { mode: "mock", model: "mock", segmentation: "mock", diagnosis: MOCK_DIAGNOSIS, segments: [], sources: [], timingsMs: {} };
     await expect(readAnalyzeResponse(Response.json(result))).resolves.toEqual(result);
+  });
+});
+
+describe("startup analysis mode", () => {
+  it.each(["live", "mock"] as const)("accepts %s before a diagnosis", async mode => {
+    expect(await readStartupMode(Response.json({ mode }))).toBe(mode);
+  });
+
+  it("ignores errors, missing fields and unknown modes", async () => {
+    for (const response of [
+      Response.json({ mode: "live" }, { status: 503 }),
+      Response.json({}),
+      Response.json({ mode: "unknown" }),
+      new Response("offline"),
+    ]) {
+      expect(await readStartupMode(response)).toBeUndefined();
+    }
   });
 });
