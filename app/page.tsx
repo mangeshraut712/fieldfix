@@ -3,7 +3,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { highlightedPart, noPart, partSelection } from "@/lib/part-selection";
 import { readAnalyzeResponse } from "@/lib/analyze-response";
-import type { AnalyzeResult } from "@/lib/types";
+import { symptomHint, symptomSchema, type AnalyzeResult } from "@/lib/types";
 
 const COLORS = ["#ffb020", "#4fc3f7", "#3ecf8e", "#f06292", "#b388ff", "#ff7043"];
 const MAX_SIDE = 1024;
@@ -24,7 +24,9 @@ async function loadImage(src: string): Promise<{ dataUrl: string; width: number;
 
 export default function Home() {
   const [image, setImage] = useState<{ dataUrl: string; width: number; height: number } | null>(null);
+  const [failedPick, setFailedPick] = useState<number | null>(null);
   const [symptom, setSymptom] = useState("");
+  const symptomValid = symptomSchema.safeParse(symptom).success;
   const [result, setResult] = useState<AnalyzeResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,6 +55,7 @@ export default function Home() {
     clearResult();
     setError("");
     setPicking(true);
+    setFailedPick(null);
     try {
       const loaded = await loadImage(src);
       if (seq === pickSeq.current) setImage(loaded);
@@ -60,7 +63,7 @@ export default function Home() {
       // img.decode() rejects for formats the browser cannot draw (HEIC on most desktops, corrupt files).
       if (seq === pickSeq.current) {
         setImage(null);
-        setError("Could not read that photo. Try a JPEG, PNG or WebP image.");
+        setFailedPick(seq);
       }
     } finally {
       if (seq === pickSeq.current) setPicking(false);
@@ -69,7 +72,7 @@ export default function Home() {
   }
 
   async function run() {
-    if (!image) return;
+    if (!image || !symptomValid) return;
     // A response belongs to the photo and description submitted together.
     const photo = pickSeq.current;
     const description = symptomSeq.current;
@@ -123,7 +126,7 @@ export default function Home() {
           <h2 className="step-head"><span className="n" aria-hidden="true">1</span>Photograph the part</h2>
           <div className="mat">
             {!image ? (
-              <button type="button" className="drop" onClick={() => fileRef.current?.click()}>
+              <button type="button" className="drop" aria-describedby={failedPick !== null ? "photo-error" : undefined} onClick={() => fileRef.current?.click()}>
                 <strong>Take or upload a photo</strong>
                 <span>JPEG, PNG or WebP. Your browser shrinks it to 1024 px before upload.</span>
               </button>
@@ -153,6 +156,8 @@ export default function Home() {
               </div>
             )}
           </div>
+          {/* A fast retry can fail within one render. Give each failure a fresh alert. */}
+          {failedPick !== null && <p key={failedPick} id="photo-error" className="err" role="alert">Could not read that photo. Try a JPEG, PNG or WebP image.</p>}
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => {
               const file = e.target.files?.[0];
               // Reset so choosing the same file again still fires onChange.
@@ -171,15 +176,19 @@ export default function Home() {
           )}
 
           <h2 className="step-head"><label htmlFor="symptom"><span className="n" aria-hidden="true">2</span> Describe the fault</label></h2>
-          <textarea id="symptom" rows={3} placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => {
+          <textarea id="symptom" rows={3} aria-invalid={!symptomValid}
+            aria-describedby={symptomValid ? undefined : "symptom-error"}
+            placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => {
             ++symptomSeq.current;
             setSymptom(e.target.value);
             clearResult();
             setError("");
           }} />
 
+          {!symptomValid && <p id="symptom-error" className="err" role="alert">{symptomHint}</p>}
+
           <div className="actions">
-            <button type="button" className="primary" onClick={run} disabled={!image || busy || picking}>{busy ? "Diagnosing…" : "Diagnose"}</button>
+            <button type="button" className="primary" onClick={run} disabled={!image || busy || picking || !symptomValid}>{busy ? "Diagnosing…" : "Diagnose"}</button>
             {image && <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Change photo</button>}
             <button type="button" className="secondary" onClick={() => { pick("/samples/derailleur.jpg"); setSymptom("chain skips and won't shift to bigger gears"); }}>Try the bicycle example</button>
           </div>

@@ -10,8 +10,8 @@ describe("the analysis page response reader", () => {
   });
 
   it("keeps the route's useful validation message", async () => {
-    await expect(readAnalyzeResponse(Response.json({ error: "Keep the symptom description under 500 characters." }, { status: 400 })))
-      .rejects.toThrow("Keep the symptom description under 500 characters.");
+    await expect(readAnalyzeResponse(Response.json({ error: "Use 500 characters or fewer for the symptom description." }, { status: 400 })))
+      .rejects.toThrow("Use 500 characters or fewer for the symptom description.");
   });
 
   it("does not turn a missing error payload into a property access failure", async () => {

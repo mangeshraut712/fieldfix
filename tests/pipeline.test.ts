@@ -160,7 +160,7 @@ describe("bodySchema", () => {
     });
     expect(res.success).toBe(false);
     if (!res.success) {
-      expect(describeBodyError(res.error)).toBe("Keep the symptom description under 500 characters.");
+      expect(describeBodyError(res.error)).toBe("Use 500 characters or fewer for the symptom description.");
       expect(describeBodyError(res.error)).not.toMatch(/4 MB/);
     }
   });
