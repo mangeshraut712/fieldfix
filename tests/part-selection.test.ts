@@ -21,6 +21,18 @@ it("lets keyboard focus and activation take over from a stationary pointer", () 
 });
 
 it("drops both the selection and temporary previews for a new result", () => {
-  const state = { selected: "chain", hovered: "gear", focused: "derailleur" };
+  const state = { ...noPart, selected: "chain", hovered: "gear", focused: "derailleur" };
   expect(partSelection(state, { type: "reset" })).toEqual(noPart);
+});
+
+it("restores the stationary preview when the newer interaction ends", () => {
+  for (const [first, second] of [["hover", "focus"], ["focus", "hover"]] as const) {
+    const pinned = partSelection(noPart, { type: "toggle", part: "chain" });
+    const older = partSelection(pinned, { type: first, part: "gear" });
+    const newer = partSelection(older, { type: second, part: "derailleur" });
+    expect(highlightedPart(newer)).toBe("derailleur");
+    const restored = partSelection(newer, { type: second, part: null });
+    expect(highlightedPart(restored)).toBe("gear");
+    expect(highlightedPart(partSelection(restored, { type: first, part: null }))).toBe("chain");
+  }
 });

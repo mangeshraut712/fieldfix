@@ -2,9 +2,10 @@ export type PartSelection = {
   selected: string | null;
   hovered: string | null;
   focused: string | null;
+  latest: "hover" | "focus";
 };
 
-export const noPart: PartSelection = { selected: null, hovered: null, focused: null };
+export const noPart: PartSelection = { selected: null, hovered: null, focused: null, latest: "hover" };
 
 type Action =
   | { type: "reset" }
@@ -20,13 +21,16 @@ export function partSelection(state: PartSelection, action: Action): PartSelecti
     case "select":
       return { ...noPart, selected: action.part };
     case "hover":
-      return { ...state, hovered: action.part };
+      return { ...state, hovered: action.part, latest: "hover" };
     case "focus":
-      // Keyboard navigation must work even when the pointer stays over a different step.
-      return { ...state, focused: action.part, hovered: action.part ? null : state.hovered };
+      return { ...state, focused: action.part, latest: "focus" };
   }
 }
 
 export function highlightedPart(state: PartSelection) {
-  return state.hovered ?? state.focused ?? state.selected;
+  // Neither input fires a new event when the other preview ends.
+  const preview = state.latest === "focus"
+    ? state.focused ?? state.hovered
+    : state.hovered ?? state.focused;
+  return preview ?? state.selected;
 }
