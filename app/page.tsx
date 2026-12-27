@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { highlightedPart, noPart, partSelection } from "@/lib/part-selection";
 import { readAnalyzeResponse } from "@/lib/analyze-response";
 import type { AnalyzeResult } from "@/lib/types";
 
@@ -27,7 +28,8 @@ export default function Home() {
   const [result, setResult] = useState<AnalyzeResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [active, setActive] = useState<string | null>(null);
+  const [selection, dispatch] = useReducer(partSelection, noPart);
+  const active = highlightedPart(selection);
   const [picking, setPicking] = useState(false);
   const [serverMode, setServerMode] = useState<string>("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -38,14 +40,18 @@ export default function Home() {
     fetch("/api/analyze").then((r) => r.json()).then((j) => setServerMode(j.mode)).catch(() => {});
   }, []);
 
+  function clearResult() {
+    setResult(null);
+    // A new analysis can return different parts even for the same photo.
+    dispatch({ type: "reset" });
+  }
+
   async function pick(src: string) {
     // Only the latest pick may update state; a slower earlier decode must not
     // overwrite a newer photo or leave a stale error behind.
     const seq = ++pickSeq.current;
-    setResult(null);
+    clearResult();
     setError("");
-    // A part filter from the previous photo would dim every box of the next one.
-    setActive(null);
     setPicking(true);
     try {
       const loaded = await loadImage(src);
@@ -70,7 +76,7 @@ export default function Home() {
     const isCurrent = () => photo === pickSeq.current && description === symptomSeq.current;
     setBusy(true);
     setError("");
-    setResult(null);
+    clearResult();
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
@@ -91,8 +97,6 @@ export default function Home() {
   // is undefined, so give it a neutral colour instead of borrowing a part's.
   const UNBOXED = "#9aa0a6";
   const color = (label: string) => (labels.includes(label) ? COLORS[labels.indexOf(label) % COLORS.length] : UNBOXED);
-
-  const toggle = (part: string | null) => setActive((current) => (part && current !== part ? part : null));
 
   return (
     <main>
@@ -158,7 +162,7 @@ export default function Home() {
           {result && (
             <div className="parts" aria-label="Show one part">
               {labels.map((l) => (
-                <button key={l} type="button" className="part" aria-pressed={active === l} style={{ "--swatch": color(l) } as React.CSSProperties} onClick={() => toggle(l)}>
+                <button key={l} type="button" className="part" aria-pressed={selection.selected === l} style={{ "--swatch": color(l) } as React.CSSProperties} onClick={() => dispatch({ type: "toggle", part: l })}>
                   {l}
                 </button>
               ))}
@@ -170,8 +174,7 @@ export default function Home() {
           <textarea id="symptom" rows={3} placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => {
             ++symptomSeq.current;
             setSymptom(e.target.value);
-            setResult(null);
-            setActive(null);
+            clearResult();
             setError("");
           }} />
 
@@ -228,14 +231,19 @@ export default function Home() {
                       className={boxedPart && active === boxedPart ? "on" : ""}
                       data-part={boxedPart || undefined}
                       tabIndex={boxedPart ? 0 : undefined}
-                      aria-pressed={boxedPart ? active === boxedPart : undefined}
+                      aria-pressed={boxedPart ? selection.selected === boxedPart : undefined}
                       role={boxedPart ? "button" : undefined}
-                      onClick={() => boxedPart && setActive(boxedPart)}
-                      onKeyDown={(e) => { if (e.target === e.currentTarget && boxedPart && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActive(boxedPart); } }}
-                      onMouseEnter={() => boxedPart && setActive(boxedPart)}
-                      onMouseLeave={(e) => boxedPart && setActive(document.activeElement === e.currentTarget ? boxedPart : null)}
-                      onFocus={() => boxedPart && setActive(boxedPart)}
-                      onBlur={(e) => boxedPart && setActive(e.currentTarget.matches(":hover") ? boxedPart : null)}
+                      onClick={() => boxedPart && dispatch({ type: "select", part: boxedPart })}
+                      onKeyDown={(e) => { if (e.target === e.currentTarget && boxedPart && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); dispatch({ type: "select", part: boxedPart }); } }}
+                      onPointerEnter={(e) => {
+                        // WebKit can synthesize a mouse enter after a tap scrolls to a manual.
+                        if (boxedPart && e.pointerType !== "touch" && window.matchMedia("(any-hover: hover)").matches) {
+                          dispatch({ type: "hover", part: boxedPart });
+                        }
+                      }}
+                      onPointerLeave={(e) => e.pointerType !== "touch" && boxedPart && dispatch({ type: "hover", part: null })}
+                      onFocus={() => boxedPart && dispatch({ type: "focus", part: boxedPart })}
+                      onBlur={() => boxedPart && dispatch({ type: "focus", part: null })}
                     >
                       <span className="step-title">{s.title.replace(/^\d+\.\s*/, "")}</span>
                       <div>{s.detail}</div>
