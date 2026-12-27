@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import { highlightedPart, noPart, partSelection } from "@/lib/part-selection";
+import { stepTitle } from "@/lib/step-title";
 import { readAnalyzeResponse } from "@/lib/analyze-response";
 import { symptomHint, symptomSchema, type AnalyzeResult } from "@/lib/types";
 
@@ -233,7 +234,7 @@ export default function Home() {
               <p className="hint">Steps for outlined parts can highlight those parts on your photo.</p>
               <ol className="steps" role="list">
                 {result.diagnosis.steps.map((s, i) => {
-                  const title = s.title.replace(/^\d+\.\s*/, "");
+                  const title = stepTitle(s.title);
                   const boxedPart = s.part && labels.includes(s.part) ? s.part : null;
                   return (
                     <li
