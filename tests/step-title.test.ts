@@ -14,3 +14,8 @@ it.each(["1. Check the label", "12.Check the label"])(
 it("removes only the list prefix before a decimal", () => {
   expect(stepTitle("3. 2.5 cm label")).toBe("2.5 cm label");
 });
+
+it("lets a blank outlined step use the part label", () => {
+  expect(stepTitle("   ")).toBe("");
+  expect(stepTitle("  2.  Check the rim  ")).toBe("Check the rim");
+});
