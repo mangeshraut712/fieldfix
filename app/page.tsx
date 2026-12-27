@@ -30,6 +30,7 @@ export default function Home() {
   const [active, setActive] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [serverMode, setServerMode] = useState<string>("");
+  const analysis = useRef<AbortController | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const pickSeq = useRef(0);
   const symptomSeq = useRef(0);
@@ -41,6 +42,7 @@ export default function Home() {
   async function pick(src: string) {
     // Only the latest pick may update state; a slower earlier decode must not
     // overwrite a newer photo or leave a stale error behind.
+    cancelAnalysis();
     const seq = ++pickSeq.current;
     setResult(null);
     setError("");
@@ -62,18 +64,29 @@ export default function Home() {
     }
   }
 
+  function cancelAnalysis() {
+    if (!analysis.current) return;
+    analysis.current.abort();
+    analysis.current = null;
+    setBusy(false);
+  }
+
   async function run() {
     if (!image) return;
     // A response belongs to the photo and description submitted together.
+    const request = new AbortController();
+    analysis.current = request;
     const photo = pickSeq.current;
     const description = symptomSeq.current;
-    const isCurrent = () => photo === pickSeq.current && description === symptomSeq.current;
+    const isCurrent = () => analysis.current === request &&
+      photo === pickSeq.current && description === symptomSeq.current;
     setBusy(true);
     setError("");
     setResult(null);
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
+        signal: request.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imageDataUrl: image.dataUrl, symptom, width: image.width, height: image.height }),
       });
@@ -82,7 +95,11 @@ export default function Home() {
     } catch (e) {
       if (isCurrent()) setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setBusy(false);
+      // An aborted request may settle after its replacement has already started.
+      if (analysis.current === request) {
+        analysis.current = null;
+        setBusy(false);
+      }
     }
   }
 
@@ -173,6 +190,7 @@ export default function Home() {
             setResult(null);
             setActive(null);
             setError("");
+            cancelAnalysis();
           }} />
 
           <div className="actions">

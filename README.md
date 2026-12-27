@@ -77,6 +77,13 @@ Typical live timings on the sample: identify about 2 s, SAM about 2 s, diagnosis
 npm run typecheck && npm test && npm run build
 ```
 
+To check retries in mock mode, throttle the network and start a diagnosis.
+Edit the description or choose a new photo before the response arrives.
+The browser should stop waiting and let you diagnose the current inputs
+as soon as the photo is ready. Cancelling the file picker leaves the
+original request running. Stopping the browser request does not guarantee
+that processing on the server has stopped.
+
 Tests cover config and mock switching, retrieval quality on each manual, the pipeline wiring with stubbed model calls, citation cleanup, and SAM parsing against a real `sam-3.1` response saved in `tests/fixtures`.
 
 ## Demo script (about 2 minutes)
