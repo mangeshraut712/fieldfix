@@ -3,7 +3,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { highlightedPart, noPart, partSelection } from "@/lib/part-selection";
 import { stepTitle } from "@/lib/step-title";
-import { readAnalyzeResponse } from "@/lib/analyze-response";
+import { readAnalyzeResponse, readStartupMode } from "@/lib/analyze-response";
 import { symptomHint, symptomSchema, type AnalyzeResult } from "@/lib/types";
 
 const COLORS = ["#ffb020", "#4fc3f7", "#3ecf8e", "#f06292", "#b388ff", "#ff7043"];
@@ -40,7 +40,15 @@ export default function Home() {
   const symptomSeq = useRef(0);
 
   useEffect(() => {
-    fetch("/api/analyze").then((r) => r.json()).then((j) => setServerMode(j.mode)).catch(() => {});
+    fetch("/api/analyze")
+      .then(readStartupMode)
+      .then((mode) => {
+        if (mode) {
+          // A completed diagnosis takes precedence over a late startup probe.
+          setServerMode((current) => current || mode);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   function clearResult() {
@@ -88,7 +96,10 @@ export default function Home() {
         body: JSON.stringify({ imageDataUrl: image.dataUrl, symptom, width: image.width, height: image.height }),
       });
       const json = await readAnalyzeResponse(res);
-      if (isCurrent()) setResult(json);
+      if (isCurrent()) {
+        setServerMode(json.mode);
+        setResult(json);
+      }
     } catch (e) {
       if (isCurrent()) setError(e instanceof Error ? e.message : String(e));
     } finally {
