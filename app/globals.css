@@ -223,6 +223,7 @@ ol.steps li[data-part] { cursor: pointer; }
 ol.steps li.on { background: #fff6cc; }
 ol.steps li.on::before { background: var(--hivis); }
 .step-title { display: block; font-weight: 700; }
+button.step-title { padding: 0; border: 0; background: none; text-align: start; overflow-wrap: anywhere; }
 .step-part { margin-top: 0.3rem; font-size: 0.9rem; color: var(--slate); }
 .step-part .dot { display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.35rem; border-radius: 50%; vertical-align: -0.02em; }
 
