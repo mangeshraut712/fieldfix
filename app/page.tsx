@@ -50,7 +50,15 @@ export default function Home() {
     setPicking(true);
     try {
       const loaded = await loadImage(src);
-      if (seq === pickSeq.current) setImage(loaded);
+      if (seq === pickSeq.current) {
+        // Clear only an untouched example after the replacement photo decodes.
+        // Edits during decoding count as user input, even with identical text.
+        if (src.startsWith("blob:") && exampleSymptom.current) {
+          exampleSymptom.current = false;
+          setSymptom("");
+        }
+        setImage(loaded);
+      }
     } catch {
       // img.decode() rejects for formats the browser cannot draw (HEIC on most desktops, corrupt files).
       if (seq === pickSeq.current) {
@@ -155,11 +163,6 @@ export default function Home() {
               // Reset so choosing the same file again still fires onChange.
               e.target.value = "";
               if (!file) return;
-              // Keep user input, even if it matches the example word for word.
-              if (exampleSymptom.current) {
-                exampleSymptom.current = false;
-                setSymptom("");
-              }
               pick(URL.createObjectURL(file));
             }} />
           {result && (

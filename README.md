@@ -87,7 +87,7 @@ Tests cover config and mock switching, retrieval quality on each manual, the pip
 4. Show the masks on the photo. Click a part chip to isolate it.
 5. Hover steps 2 and 6: the derailleur lights up, and the citation points to the Park Tool guide.
 6. Scroll to "When to stop" and the source links.
-7. Choose **Change photo** and select a photo of a faucet or laptop vent. Check that the untouched bicycle description clears. Type a new description and change the photo again to confirm your own text stays in place before running the live demo.
+7. Choose **Change photo** and select a photo of a faucet or laptop vent. Check that the untouched bicycle description clears only once the new photo loads. Try the example again with an unreadable image and confirm the description stays until a valid replacement loads. Type a new description and change the photo again to confirm your own text stays in place before running the live demo.
 
 ## Manuals
 
