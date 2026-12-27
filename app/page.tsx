@@ -235,8 +235,13 @@ export default function Home() {
                       role={boxedPart ? "button" : undefined}
                       onClick={() => boxedPart && dispatch({ type: "select", part: boxedPart })}
                       onKeyDown={(e) => { if (e.target === e.currentTarget && boxedPart && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); dispatch({ type: "select", part: boxedPart }); } }}
-                      onMouseEnter={() => boxedPart && dispatch({ type: "hover", part: boxedPart })}
-                      onMouseLeave={() => boxedPart && dispatch({ type: "hover", part: null })}
+                      onPointerEnter={(e) => {
+                        // WebKit can synthesize a mouse enter after a tap scrolls to a manual.
+                        if (boxedPart && e.pointerType !== "touch" && window.matchMedia("(any-hover: hover)").matches) {
+                          dispatch({ type: "hover", part: boxedPart });
+                        }
+                      }}
+                      onPointerLeave={(e) => e.pointerType !== "touch" && boxedPart && dispatch({ type: "hover", part: null })}
                       onFocus={() => boxedPart && dispatch({ type: "focus", part: boxedPart })}
                       onBlur={() => boxedPart && dispatch({ type: "focus", part: null })}
                     >
