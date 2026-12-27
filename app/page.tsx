@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { readAnalyzeResponse } from "@/lib/analyze-response";
-import type { AnalyzeResult } from "@/lib/types";
+import { symptomHint, symptomSchema, type AnalyzeResult } from "@/lib/types";
 
 const COLORS = ["#ffb020", "#4fc3f7", "#3ecf8e", "#f06292", "#b388ff", "#ff7043"];
 const MAX_SIDE = 1024;
@@ -24,6 +24,7 @@ async function loadImage(src: string): Promise<{ dataUrl: string; width: number;
 export default function Home() {
   const [image, setImage] = useState<{ dataUrl: string; width: number; height: number } | null>(null);
   const [symptom, setSymptom] = useState("");
+  const symptomValid = symptomSchema.safeParse(symptom).success;
   const [result, setResult] = useState<AnalyzeResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,7 +64,7 @@ export default function Home() {
   }
 
   async function run() {
-    if (!image) return;
+    if (!image || !symptomValid) return;
     // A response belongs to the photo and description submitted together.
     const photo = pickSeq.current;
     const description = symptomSeq.current;
@@ -167,7 +168,9 @@ export default function Home() {
           )}
 
           <h2 className="step-head"><label htmlFor="symptom"><span className="n" aria-hidden="true">2</span> Describe the fault</label></h2>
-          <textarea id="symptom" rows={3} placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => {
+          <textarea id="symptom" rows={3} aria-invalid={!symptomValid}
+            aria-describedby={symptomValid ? undefined : "symptom-error"}
+            placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => {
             ++symptomSeq.current;
             setSymptom(e.target.value);
             setResult(null);
@@ -175,8 +178,10 @@ export default function Home() {
             setError("");
           }} />
 
+          {!symptomValid && <p id="symptom-error" className="err" role="alert">{symptomHint}</p>}
+
           <div className="actions">
-            <button type="button" className="primary" onClick={run} disabled={!image || busy || picking}>{busy ? "Diagnosing…" : "Diagnose"}</button>
+            <button type="button" className="primary" onClick={run} disabled={!image || busy || picking || !symptomValid}>{busy ? "Diagnosing…" : "Diagnose"}</button>
             {image && <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Change photo</button>}
             <button type="button" className="secondary" onClick={() => { pick("/samples/derailleur.jpg"); setSymptom("chain skips and won't shift to bigger gears"); }}>Try the bicycle example</button>
           </div>

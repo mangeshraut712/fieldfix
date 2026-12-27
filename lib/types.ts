@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+const symptomLimit = 500;
+export const symptomSchema = z.string().max(symptomLimit);
+export const symptomHint = `Use ${symptomLimit} characters or fewer for the symptom description.`;
+
 export const identifySchema = z.object({
   object: z.string().describe("What the photographed thing is, e.g. 'bicycle rear derailleur'"),
   parts: z
