@@ -33,6 +33,7 @@ export default function Home() {
   const fileRef = useRef<HTMLInputElement>(null);
   const pickSeq = useRef(0);
   const symptomSeq = useRef(0);
+  const exampleSymptom = useRef(false);
 
   useEffect(() => {
     fetch("/api/analyze").then((r) => r.json()).then((j) => setServerMode(j.mode)).catch(() => {});
@@ -153,7 +154,13 @@ export default function Home() {
               const file = e.target.files?.[0];
               // Reset so choosing the same file again still fires onChange.
               e.target.value = "";
-              if (file) pick(URL.createObjectURL(file));
+              if (!file) return;
+              // Keep user input, even if it matches the example word for word.
+              if (exampleSymptom.current) {
+                exampleSymptom.current = false;
+                setSymptom("");
+              }
+              pick(URL.createObjectURL(file));
             }} />
           {result && (
             <div className="parts" aria-label="Show one part">
@@ -169,6 +176,7 @@ export default function Home() {
           <h2 className="step-head"><label htmlFor="symptom"><span className="n" aria-hidden="true">2</span> Describe the fault</label></h2>
           <textarea id="symptom" rows={3} placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => {
             ++symptomSeq.current;
+            exampleSymptom.current = false;
             setSymptom(e.target.value);
             setResult(null);
             setActive(null);
@@ -178,7 +186,11 @@ export default function Home() {
           <div className="actions">
             <button type="button" className="primary" onClick={run} disabled={!image || busy || picking}>{busy ? "Diagnosing…" : "Diagnose"}</button>
             {image && <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Change photo</button>}
-            <button type="button" className="secondary" onClick={() => { pick("/samples/derailleur.jpg"); setSymptom("chain skips and won't shift to bigger gears"); }}>Try the bicycle example</button>
+            <button type="button" className="secondary" onClick={() => {
+              exampleSymptom.current = true;
+              pick("/samples/derailleur.jpg");
+              setSymptom("chain skips and won't shift to bigger gears");
+            }}>Try the bicycle example</button>
           </div>
           {!image && <p className="hint">Add a photo to diagnose, or try the bicycle example.</p>}
           {error && <p className="err" role="alert">{error}</p>}

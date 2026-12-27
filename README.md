@@ -82,12 +82,12 @@ Tests cover config and mock switching, retrieval quality on each manual, the pip
 ## Demo script (about 2 minutes)
 
 1. Open the app. Point at the LIVE badge.
-2. Click **Try sample**. The symptom fills in: "chain skips and won't shift to bigger gears". Click **Diagnose**.
+2. Click **Try the bicycle example**. The symptom fills in: "chain skips and won't shift to bigger gears". Click **Diagnose**.
 3. While it runs (about 15 s), explain the four stages.
 4. Show the masks on the photo. Click a part chip to isolate it.
 5. Hover steps 2 and 6: the derailleur lights up, and the citation points to the Park Tool guide.
 6. Scroll to "When to stop" and the source links.
-7. Take a phone photo of a dripping faucet or a laptop vent and run it live to show it is not limited to bikes.
+7. Choose **Change photo** and select a photo of a faucet or laptop vent. Check that the untouched bicycle description clears. Type a new description and change the photo again to confirm your own text stays in place before running the live demo.
 
 ## Manuals
 
