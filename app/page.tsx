@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import { highlightedPart, noPart, partSelection } from "@/lib/part-selection";
+import { stepTitle } from "@/lib/step-title";
 import { readAnalyzeResponse } from "@/lib/analyze-response";
 import { symptomHint, symptomSchema, type AnalyzeResult } from "@/lib/types";
 
@@ -231,19 +232,16 @@ export default function Home() {
               {result.diagnosis.tools.length > 0 && <p className="tools"><strong>Tools:</strong> {result.diagnosis.tools.join(", ")}</p>}
               <h3>Repair steps</h3>
               <p className="hint">Steps for outlined parts can highlight those parts on your photo.</p>
-              <ol className="steps">
+              <ol className="steps" role="list">
                 {result.diagnosis.steps.map((s, i) => {
+                  const title = stepTitle(s.title);
                   const boxedPart = s.part && labels.includes(s.part) ? s.part : null;
                   return (
                     <li
                       key={i}
                       className={boxedPart && active === boxedPart ? "on" : ""}
                       data-part={boxedPart || undefined}
-                      tabIndex={boxedPart ? 0 : undefined}
-                      aria-pressed={boxedPart ? selection.selected === boxedPart : undefined}
-                      role={boxedPart ? "button" : undefined}
                       onClick={() => boxedPart && dispatch({ type: "select", part: boxedPart })}
-                      onKeyDown={(e) => { if (e.target === e.currentTarget && boxedPart && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); dispatch({ type: "select", part: boxedPart }); } }}
                       onPointerEnter={(e) => {
                         // WebKit can synthesize a mouse enter after a tap scrolls to a manual.
                         if (boxedPart && e.pointerType !== "touch" && window.matchMedia("(any-hover: hover)").matches) {
@@ -254,7 +252,13 @@ export default function Home() {
                       onFocus={() => boxedPart && dispatch({ type: "focus", part: boxedPart })}
                       onBlur={() => boxedPart && dispatch({ type: "focus", part: null })}
                     >
-                      <span className="step-title">{s.title.replace(/^\d+\.\s*/, "")}</span>
+                      {boxedPart ? (
+                        <button type="button" className="step-title" aria-pressed={selection.selected === boxedPart}>
+                          {title || boxedPart}
+                        </button>
+                      ) : (
+                        <span className="step-title">{title}</span>
+                      )}
                       <div>{s.detail}</div>
                       {(s.part || s.sourceId) && (
                         <div className="step-part">
