@@ -36,7 +36,8 @@ function fitLabel(text: SVGTextElement | null) {
     const scale = Math.min(1, (width - 2 * pad) / box.width, (height - 2 * pad) / box.height);
     const left = Math.max(pad, Math.min(box.x, width - pad - box.width * scale));
     const top = Math.max(pad, Math.min(box.y, height - pad - box.height * scale));
-    text.setAttribute("transform", `translate(${left - box.x * scale} ${top - box.y * scale}) scale(${scale})`);
+    const transform = `translate(${left - box.x * scale} ${top - box.y * scale}) scale(${scale})`;
+    if (text.getAttribute("transform") !== transform) text.setAttribute("transform", transform);
   };
   place();
   const observer = new ResizeObserver(place);
