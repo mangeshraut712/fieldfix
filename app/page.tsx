@@ -23,6 +23,28 @@ async function loadImage(src: string): Promise<{ dataUrl: string; width: number;
   return { dataUrl: canvas.toDataURL("image/jpeg", 0.88), width, height };
 }
 
+// Keep the label inside the photo without moving the detected part.
+// SVG text bounds can change when the bundled font finishes loading.
+function fitLabel(text: SVGTextElement | null) {
+  const view = text?.ownerSVGElement?.viewBox.baseVal;
+  if (!text || !view) return;
+  const place = () => {
+    const box = text.getBBox();
+    if (!box.width || !box.height) return;
+    const { width, height } = view;
+    const pad = Math.min(2, width / 4, height / 4);
+    const scale = Math.min(1, (width - 2 * pad) / box.width, (height - 2 * pad) / box.height);
+    const left = Math.max(pad, Math.min(box.x, width - pad - box.width * scale));
+    const top = Math.max(pad, Math.min(box.y, height - pad - box.height * scale));
+    const transform = `translate(${left - box.x * scale} ${top - box.y * scale}) scale(${scale})`;
+    if (text.getAttribute("transform") !== transform) text.setAttribute("transform", transform);
+  };
+  place();
+  const observer = new ResizeObserver(place);
+  observer.observe(text);
+  return () => observer.disconnect();
+}
+
 export default function Home() {
   const [image, setImage] = useState<{ dataUrl: string; width: number; height: number } | null>(null);
   const [failedPick, setFailedPick] = useState<number | null>(null);
@@ -157,7 +179,7 @@ export default function Home() {
                             <path d={s.path} transform={`translate(${s.pathOffset.x} ${s.pathOffset.y})`} fill={c} fillOpacity={0.35} stroke={c} strokeWidth={2} />
                           )}
                           <rect x={s.box.left} y={s.box.top} width={s.box.right - s.box.left} height={s.box.bottom - s.box.top} fill="none" stroke={c} strokeWidth={3} strokeDasharray={s.path ? "6 4" : undefined} rx={4} />
-                          <text x={s.box.left + 4} y={Math.max(16, s.box.top - 6)} fill={c} fontSize={18} fontWeight={700} stroke="#000" strokeWidth={0.6}>
+                          <text ref={fitLabel} x={s.box.left + 4} y={Math.max(16, s.box.top - 6)} fill={c} fontSize={18} fontWeight={700} stroke="#000" strokeWidth={0.6}>
                             {s.label}
                           </text>
                         </g>
