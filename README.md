@@ -56,6 +56,10 @@ npm run dev                  # http://localhost:3000
 
 With no key, the app still runs end to end with canned output for the bike sample. The header shows “Demo mode” and the diagnosis includes a sample notice. The boxes use fixed positions. If the startup check fails, the header waits for a valid diagnosis before showing a mode. A late startup response cannot override the mode of a completed diagnosis. Use it for UI work and CI.
 
+### Check transparent uploads in mock mode
+
+Upload a transparent PNG with black and white markings. Both should remain visible against gray in the preview. The browser sends that same resized JPEG when you click **Diagnose**. Repeat with an opaque photo to check that its background stays intact.
+
 ## Architecture
 
 ```

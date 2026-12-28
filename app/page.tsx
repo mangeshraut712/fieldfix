@@ -19,7 +19,11 @@ async function loadImage(src: string): Promise<{ dataUrl: string; width: number;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  canvas.getContext("2d")!.drawImage(img, 0, 0, width, height);
+  const context = canvas.getContext("2d")!;
+  // JPEG drops alpha. A neutral background keeps both black and white markings visible.
+  context.fillStyle = "#808080";
+  context.fillRect(0, 0, width, height);
+  context.drawImage(img, 0, 0, width, height);
   return { dataUrl: canvas.toDataURL("image/jpeg", 0.88), width, height };
 }
 
