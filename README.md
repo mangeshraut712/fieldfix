@@ -12,12 +12,14 @@ Open the bicycle example and compare each highlighted part with the suggested st
 
 ## What it does
 
-1. **Upload a photo** (phone camera works). The browser shrinks it to 1024 px before upload.
+1. **Upload a photo** (phone camera works). The browser shrinks it to 1024 px before upload. If your description exceeds 500 characters, you can shorten it before the photo is sent.
 2. **Identify.** Muse Spark 1.3 names the object and up to four visible parts that matter for the problem.
 3. **Segment.** SAM 3.1 on Meta Model API finds each part and returns boxes and pixel masks. One request per part, run in parallel.
-4. **Retrieve.** A small BM25 search over five public repair manuals picks the excerpts that match. Search treats “O-ring”, “O‑ring” and “O ring” as the same part.
+4. **Retrieve.** A small BM25 search over five public repair manuals picks the excerpts that match. Search treats “O-ring”, “O‑ring” and “O ring” as the same part. Chain-wear readings such as `.5%` and `0.50%` match the same excerpt as `0.5%`.
 5. **Diagnose.** Muse Spark 1.3 looks at the photo again with the parts and excerpts and returns structured JSON: likely issue, confidence, safety notes, tools, steps, and when to stop and call a pro.
-6. **Overlay.** The UI draws the masks over the photo. Hover a step to light up its part. Citations link to the source manual.
+6. **Overlay.** The UI draws the masks over the photo. Hover or focus a step to preview its part. Click a part chip or activate a step title with Enter or Space to keep that selection. Click the selected chip again to show all parts. Each new analysis starts with all parts visible. The manual link is a separate control.
+
+To check keyboard navigation in mock mode, diagnose the bicycle example and select the **gear** chip. Tab to **Check the hanger** to preview the derailleur. Tab again to the manual link and press Enter. The page should jump to the excerpt and leave **gear** selected. In the accessibility tree, each step should be a list item with its title button and citation listed separately.
 
 Steps that name a part or cite an excerpt the model was not given are cleaned up before they reach the UI.
 
@@ -52,7 +54,7 @@ npm run dev                  # http://localhost:3000
 
 ### Mock mode
 
-With no key, the app still runs end to end with canned output for the bike sample. A yellow banner and a "MOCK MODE" badge say so on every screen, and the boxes are fixed positions, not SAM output. Use it for UI work and CI.
+With no key, the app still runs end to end with canned output for the bike sample. The header shows “Demo mode” and the diagnosis includes a sample notice. The boxes use fixed positions. If the startup check fails, the header waits for a valid diagnosis before showing a mode. A late startup response cannot override the mode of a completed diagnosis. Use it for UI work and CI.
 
 ## Architecture
 
@@ -87,7 +89,7 @@ Tests cover config and mock switching, retrieval quality on each manual, the pip
 4. Show the masks on the photo. Click a part chip to isolate it.
 5. Hover steps 2 and 6: the derailleur lights up, and the citation points to the Park Tool guide.
 6. Scroll to "When to stop" and the source links.
-7. Choose **Change photo** and select a photo of a faucet or laptop vent. Check that the untouched bicycle description clears only once the new photo loads. Try the example again with an unreadable image and confirm the description stays until a valid replacement loads. Type a new description and change the photo again to confirm your own text stays in place before running the live demo.
+7. Choose **Change photo** and select a photo of a faucet or laptop vent. Check that the untouched bicycle description clears only once the new photo loads. Try the example again with an unreadable image and confirm the description stays until a valid replacement loads. Type a new description and change the photo again to confirm your own text stays in place before running the live demo. Repeat by selecting the entire example and pasting the same text in one step. The replacement should stay when the photo changes.
 
 ## Manuals
 

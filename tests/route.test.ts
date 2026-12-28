@@ -34,6 +34,19 @@ describe("POST /api/analyze", () => {
     expect(analyzeMock).not.toHaveBeenCalled();
   });
 
+  it.each(["x", "😀"])("accepts 500 copies of %s and rejects the next character", async (character) => {
+    const symptom = character.repeat(500);
+    analyzeMock.mockResolvedValue({ mode: "mock" } as AnalyzeResult);
+    const accepted = await post(JSON.stringify({ ...validBody, symptom }));
+    expect(accepted.status).toBe(200);
+    expect(analyzeMock).toHaveBeenCalledWith(expect.anything(), { ...validBody, symptom });
+
+    const rejected = await post(JSON.stringify({ ...validBody, symptom: symptom + "x" }));
+    expect(rejected.status).toBe(400);
+    expect(await rejected.json()).toEqual({ error: "Use 500 characters or fewer for the symptom description." });
+    expect(analyzeMock).toHaveBeenCalledTimes(1);
+  });
+
   it("passes the parsed body, with the symptom default, to analyze and returns its result", async () => {
     const result = { mode: "mock" } as unknown as AnalyzeResult;
     analyzeMock.mockResolvedValue(result);

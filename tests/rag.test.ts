@@ -7,6 +7,19 @@ import { excerptForQuery, loadManuals, parseManual, retrieve, stem, tokenize } f
 describe("rag", () => {
   const docs = loadManuals();
 
+  it("retrieves the same chain-wear excerpt for equivalent gauge readings", () => {
+    for (const [reading, expected] of [["00.50%", "0.5"], ["000.750 %", "0.75"], [".5%", "0.5"], ["0.50%", "0.5"], [".75%", "0.75"], ["0.750 %", "0.75"]]) {
+      expect(tokenize(reading)).toEqual([expected]);
+      const [source] = retrieve("bicycle sprocket " + reading, docs);
+      expect(source?.id).toBe("park-chain-wear");
+      expect(source.excerpt).toContain(expected + "%");
+    }
+    for (const other of ["5%", "75%", "0.05%", "0.7501%", "010.50%", "00.075%"]) {
+      expect(retrieve(other, docs)).toEqual([]);
+    }
+    expect(tokenize("2.50 mm")).toContain("2.50");
+  });
+
   it("loads every manual with id, title and url", () => {
     expect(docs.length).toBeGreaterThanOrEqual(5);
     for (const d of docs) {

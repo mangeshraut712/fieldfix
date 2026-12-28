@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { readAnalyzeResponse } from "@/lib/analyze-response";
-import type { AnalyzeResult } from "@/lib/types";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { highlightedPart, noPart, partSelection } from "@/lib/part-selection";
+import { stepTitle } from "@/lib/step-title";
+import { readAnalyzeResponse, readStartupMode } from "@/lib/analyze-response";
+import { symptomHint, symptomSchema, type AnalyzeResult } from "@/lib/types";
 
 const COLORS = ["#ffb020", "#4fc3f7", "#3ecf8e", "#f06292", "#b388ff", "#ff7043"];
 const MAX_SIDE = 1024;
@@ -21,13 +23,38 @@ async function loadImage(src: string): Promise<{ dataUrl: string; width: number;
   return { dataUrl: canvas.toDataURL("image/jpeg", 0.88), width, height };
 }
 
+// Keep the label inside the photo without moving the detected part.
+// SVG text bounds can change when the bundled font finishes loading.
+function fitLabel(text: SVGTextElement | null) {
+  const view = text?.ownerSVGElement?.viewBox.baseVal;
+  if (!text || !view) return;
+  const place = () => {
+    const box = text.getBBox();
+    if (!box.width || !box.height) return;
+    const { width, height } = view;
+    const pad = Math.min(2, width / 4, height / 4);
+    const scale = Math.min(1, (width - 2 * pad) / box.width, (height - 2 * pad) / box.height);
+    const left = Math.max(pad, Math.min(box.x, width - pad - box.width * scale));
+    const top = Math.max(pad, Math.min(box.y, height - pad - box.height * scale));
+    const transform = `translate(${left - box.x * scale} ${top - box.y * scale}) scale(${scale})`;
+    if (text.getAttribute("transform") !== transform) text.setAttribute("transform", transform);
+  };
+  place();
+  const observer = new ResizeObserver(place);
+  observer.observe(text);
+  return () => observer.disconnect();
+}
+
 export default function Home() {
   const [image, setImage] = useState<{ dataUrl: string; width: number; height: number } | null>(null);
+  const [failedPick, setFailedPick] = useState<number | null>(null);
   const [symptom, setSymptom] = useState("");
+  const symptomValid = symptomSchema.safeParse(symptom).success;
   const [result, setResult] = useState<AnalyzeResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [active, setActive] = useState<string | null>(null);
+  const [selection, dispatch] = useReducer(partSelection, noPart);
+  const active = highlightedPart(selection);
   const [picking, setPicking] = useState(false);
   const [serverMode, setServerMode] = useState<string>("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -36,18 +63,31 @@ export default function Home() {
   const exampleSymptom = useRef(false);
 
   useEffect(() => {
-    fetch("/api/analyze").then((r) => r.json()).then((j) => setServerMode(j.mode)).catch(() => {});
+    fetch("/api/analyze")
+      .then(readStartupMode)
+      .then((mode) => {
+        if (mode) {
+          // A completed diagnosis takes precedence over a late startup probe.
+          setServerMode((current) => current || mode);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  function clearResult() {
+    setResult(null);
+    // A new analysis can return different parts even for the same photo.
+    dispatch({ type: "reset" });
+  }
 
   async function pick(src: string) {
     // Only the latest pick may update state; a slower earlier decode must not
     // overwrite a newer photo or leave a stale error behind.
     const seq = ++pickSeq.current;
-    setResult(null);
+    clearResult();
     setError("");
-    // A part filter from the previous photo would dim every box of the next one.
-    setActive(null);
     setPicking(true);
+    setFailedPick(null);
     try {
       const loaded = await loadImage(src);
       if (seq === pickSeq.current) {
@@ -63,7 +103,7 @@ export default function Home() {
       // img.decode() rejects for formats the browser cannot draw (HEIC on most desktops, corrupt files).
       if (seq === pickSeq.current) {
         setImage(null);
-        setError("Could not read that photo. Try a JPEG, PNG or WebP image.");
+        setFailedPick(seq);
       }
     } finally {
       if (seq === pickSeq.current) setPicking(false);
@@ -72,14 +112,14 @@ export default function Home() {
   }
 
   async function run() {
-    if (!image) return;
+    if (!image || !symptomValid) return;
     // A response belongs to the photo and description submitted together.
     const photo = pickSeq.current;
     const description = symptomSeq.current;
     const isCurrent = () => photo === pickSeq.current && description === symptomSeq.current;
     setBusy(true);
     setError("");
-    setResult(null);
+    clearResult();
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
@@ -87,7 +127,10 @@ export default function Home() {
         body: JSON.stringify({ imageDataUrl: image.dataUrl, symptom, width: image.width, height: image.height }),
       });
       const json = await readAnalyzeResponse(res);
-      if (isCurrent()) setResult(json);
+      if (isCurrent()) {
+        setServerMode(json.mode);
+        setResult(json);
+      }
     } catch (e) {
       if (isCurrent()) setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -100,8 +143,6 @@ export default function Home() {
   // is undefined, so give it a neutral colour instead of borrowing a part's.
   const UNBOXED = "#9aa0a6";
   const color = (label: string) => (labels.includes(label) ? COLORS[labels.indexOf(label) % COLORS.length] : UNBOXED);
-
-  const toggle = (part: string | null) => setActive((current) => (part && current !== part ? part : null));
 
   return (
     <main>
@@ -128,7 +169,7 @@ export default function Home() {
           <h2 className="step-head"><span className="n" aria-hidden="true">1</span>Photograph the part</h2>
           <div className="mat">
             {!image ? (
-              <button type="button" className="drop" onClick={() => fileRef.current?.click()}>
+              <button type="button" className="drop" aria-describedby={failedPick !== null ? "photo-error" : undefined} onClick={() => fileRef.current?.click()}>
                 <strong>Take or upload a photo</strong>
                 <span>JPEG, PNG or WebP. Your browser shrinks it to 1024 px before upload.</span>
               </button>
@@ -147,7 +188,7 @@ export default function Home() {
                             <path d={s.path} transform={`translate(${s.pathOffset.x} ${s.pathOffset.y})`} fill={c} fillOpacity={0.35} stroke={c} strokeWidth={2} />
                           )}
                           <rect x={s.box.left} y={s.box.top} width={s.box.right - s.box.left} height={s.box.bottom - s.box.top} fill="none" stroke={c} strokeWidth={3} strokeDasharray={s.path ? "6 4" : undefined} rx={4} />
-                          <text x={s.box.left + 4} y={Math.max(16, s.box.top - 6)} fill={c} fontSize={18} fontWeight={700} stroke="#000" strokeWidth={0.6}>
+                          <text ref={fitLabel} x={s.box.left + 4} y={Math.max(16, s.box.top - 6)} fill={c} fontSize={18} fontWeight={700} stroke="#000" strokeWidth={0.6}>
                             {s.label}
                           </text>
                         </g>
@@ -158,6 +199,8 @@ export default function Home() {
               </div>
             )}
           </div>
+          {/* A fast retry can fail within one render. Give each failure a fresh alert. */}
+          {failedPick !== null && <p key={failedPick} id="photo-error" className="err" role="alert">Could not read that photo. Try a JPEG, PNG or WebP image.</p>}
           <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => {
               const file = e.target.files?.[0];
               // Reset so choosing the same file again still fires onChange.
@@ -168,7 +211,7 @@ export default function Home() {
           {result && (
             <div className="parts" aria-label="Show one part">
               {labels.map((l) => (
-                <button key={l} type="button" className="part" aria-pressed={active === l} style={{ "--swatch": color(l) } as React.CSSProperties} onClick={() => toggle(l)}>
+                <button key={l} type="button" className="part" aria-pressed={selection.selected === l} style={{ "--swatch": color(l) } as React.CSSProperties} onClick={() => dispatch({ type: "toggle", part: l })}>
                   {l}
                 </button>
               ))}
@@ -177,17 +220,25 @@ export default function Home() {
           )}
 
           <h2 className="step-head"><label htmlFor="symptom"><span className="n" aria-hidden="true">2</span> Describe the fault</label></h2>
-          <textarea id="symptom" rows={3} placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom} onChange={(e) => {
+          <textarea id="symptom" rows={3} aria-invalid={!symptomValid}
+            aria-describedby={symptomValid ? undefined : "symptom-error"}
+            placeholder="For example: the chain skips and won't shift to bigger gears" value={symptom}
+            onInput={() => {
+              // Replacing the whole example with identical text can skip React's onChange.
+              exampleSymptom.current = false;
+            }}
+            onChange={(e) => {
             ++symptomSeq.current;
             exampleSymptom.current = false;
             setSymptom(e.target.value);
-            setResult(null);
-            setActive(null);
+            clearResult();
             setError("");
           }} />
 
+          {!symptomValid && <p id="symptom-error" className="err" role="alert">{symptomHint}</p>}
+
           <div className="actions">
-            <button type="button" className="primary" onClick={run} disabled={!image || busy || picking}>{busy ? "Diagnosing…" : "Diagnose"}</button>
+            <button type="button" className="primary" onClick={run} disabled={!image || busy || picking || !symptomValid}>{busy ? "Diagnosing…" : "Diagnose"}</button>
             {image && <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Change photo</button>}
             <button type="button" className="secondary" onClick={() => {
               exampleSymptom.current = true;
@@ -234,25 +285,33 @@ export default function Home() {
               {result.diagnosis.tools.length > 0 && <p className="tools"><strong>Tools:</strong> {result.diagnosis.tools.join(", ")}</p>}
               <h3>Repair steps</h3>
               <p className="hint">Steps for outlined parts can highlight those parts on your photo.</p>
-              <ol className="steps">
+              <ol className="steps" role="list">
                 {result.diagnosis.steps.map((s, i) => {
+                  const title = stepTitle(s.title);
                   const boxedPart = s.part && labels.includes(s.part) ? s.part : null;
                   return (
                     <li
                       key={i}
                       className={boxedPart && active === boxedPart ? "on" : ""}
                       data-part={boxedPart || undefined}
-                      tabIndex={boxedPart ? 0 : undefined}
-                      aria-pressed={boxedPart ? active === boxedPart : undefined}
-                      role={boxedPart ? "button" : undefined}
-                      onClick={() => boxedPart && setActive(boxedPart)}
-                      onKeyDown={(e) => { if (e.target === e.currentTarget && boxedPart && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setActive(boxedPart); } }}
-                      onMouseEnter={() => boxedPart && setActive(boxedPart)}
-                      onMouseLeave={(e) => boxedPart && setActive(document.activeElement === e.currentTarget ? boxedPart : null)}
-                      onFocus={() => boxedPart && setActive(boxedPart)}
-                      onBlur={(e) => boxedPart && setActive(e.currentTarget.matches(":hover") ? boxedPart : null)}
+                      onClick={() => boxedPart && dispatch({ type: "select", part: boxedPart })}
+                      onPointerEnter={(e) => {
+                        // WebKit can synthesize a mouse enter after a tap scrolls to a manual.
+                        if (boxedPart && e.pointerType !== "touch" && window.matchMedia("(any-hover: hover)").matches) {
+                          dispatch({ type: "hover", part: boxedPart });
+                        }
+                      }}
+                      onPointerLeave={(e) => e.pointerType !== "touch" && boxedPart && dispatch({ type: "hover", part: null })}
+                      onFocus={() => boxedPart && dispatch({ type: "focus", part: boxedPart })}
+                      onBlur={() => boxedPart && dispatch({ type: "focus", part: null })}
                     >
-                      <span className="step-title">{s.title.replace(/^\d+\.\s*/, "")}</span>
+                      {boxedPart ? (
+                        <button type="button" className="step-title" aria-pressed={selection.selected === boxedPart}>
+                          {title || boxedPart}
+                        </button>
+                      ) : (
+                        <span className="step-title">{title}</span>
+                      )}
                       <div>{s.detail}</div>
                       {(s.part || s.sourceId) && (
                         <div className="step-part">

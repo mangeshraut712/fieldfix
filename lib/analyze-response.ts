@@ -37,3 +37,10 @@ export async function readAnalyzeResponse(response: Response): Promise<AnalyzeRe
   if (!analysisResponseSchema.safeParse(json).success) throw new Error(unreadable);
   return json;
 }
+
+/** A missing or failed status probe does not establish that live analysis is available. */
+export async function readStartupMode(response: Response): Promise<AnalyzeResult["mode"] | undefined> {
+  if (!response.ok) return;
+  const data = await response.json().catch(() => null);
+  return analysisResponseSchema.shape.mode.safeParse(data?.mode).data;
+}
