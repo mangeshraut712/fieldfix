@@ -79,6 +79,13 @@ Typical live timings on the sample: identify about 2 s, SAM about 2 s, diagnosis
 npm run typecheck && npm test && npm run build
 ```
 
+To check retries in mock mode, throttle the network and start a diagnosis.
+Edit the description or choose a new photo before the response arrives.
+The browser should stop waiting and let you diagnose the current inputs
+as soon as the photo is ready. Cancelling the file picker leaves the
+original request running. Stopping the browser request does not guarantee
+that processing on the server has stopped.
+
 Tests cover config and mock switching, retrieval quality on each manual, the pipeline wiring with stubbed model calls, citation cleanup, and SAM parsing against a real `sam-3.1` response saved in `tests/fixtures`.
 
 For a layout regression check, run the bicycle example in mock mode at 320 px and 881 px wide. After selecting **Diagnose**, use the browser inspector to replace the text in a part button and the model value under the repair steps with `FD_9000_SERIES_LEFT_MOUNTING_BRACKET_12345`. Both labels should stay within their columns, wrapping as needed without clipping or horizontal page scrolling. Selecting the part should dim the other outlines, and selecting it again should restore them.
