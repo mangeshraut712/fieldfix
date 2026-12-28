@@ -81,6 +81,8 @@ npm run typecheck && npm test && npm run build
 
 Tests cover config and mock switching, retrieval quality on each manual, the pipeline wiring with stubbed model calls, citation cleanup, and SAM parsing against a real `sam-3.1` response saved in `tests/fixtures`.
 
+For a layout regression check, run the bicycle example in mock mode at 320 px and 881 px wide. After selecting **Diagnose**, use the browser inspector to replace the text in a part button and the model value under the repair steps with `FD_9000_SERIES_LEFT_MOUNTING_BRACKET_12345`. Both labels should stay within their columns, wrapping as needed without clipping or horizontal page scrolling. Selecting the part should dim the other outlines, and selecting it again should restore them.
+
 ## Demo script (about 2 minutes)
 
 1. Open the app. Point at the LIVE badge.

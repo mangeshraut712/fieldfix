@@ -159,6 +159,8 @@ button { cursor: pointer; }
 .secondary:hover { background: var(--paper-deep); }
 .hint { margin: 0.6rem 0 0; font-size: 0.9rem; color: var(--slate); }
 
+/* Long part numbers and response identifiers must fit their column. */
+.part, .err, .sheet { overflow-wrap: anywhere; }
 .parts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 .part {
   min-height: 2.25rem;
