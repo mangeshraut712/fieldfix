@@ -141,6 +141,13 @@ export function tokenize(text: string): string[] {
     .replace(/\bo\s*(?:[-\u2010-\u2014]\s*)?rings?\b/g, "oring")
     // laptop-fan: "opening the heatsink" should meet "heat sink".
     .replace(/heatsink/g, "heat sink")
+    // Gauge readings like .5% and 0.50% should match the manual's 0.5%.
+    // Normalize only percentages, without rounding nearby measurements.
+    .replace(/(^|[^\w.])(\d*)\.(\d+)(?=\s*%)/g, (_, prefix, whole: string, fraction) => {
+      const digits = fraction.replace(/0+$/, "");
+      const integer = whole.replace(/^0+/, "") || "0";
+      return prefix + integer + (digits ? "." + digits : "");
+    })
     // Keep decimal points between digits so "0.5%" and "0.75%" stay as numbers
     // instead of being dropped or becoming "75".
     .replace(/(\d)\.(\d)/g, "$1\u0000$2")
